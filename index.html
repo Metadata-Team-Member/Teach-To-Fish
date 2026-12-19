@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teach a Person to Fish</title>
+  <meta name="description" content="An interactive 3D explainer on lasting capability: immediate relief helps today, while skills, tools, and fair access help people thrive for a lifetime.">
+  <meta name="theme-color" content="#0a111d">
+  <link rel="canonical" href="https://fish.proteastar.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Teach a Person to Fish">
+  <meta property="og:description" content="A handout solves today. Skills, tools, and fair access build a lifetime — and ripple outward.">
+  <meta property="og:url" content="https://fish.proteastar.com/">
+  <meta property="og:image" content="https://fish.proteastar.com/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Teach a Person to Fish">
+  <meta name="twitter:description" content="A handout solves today. Skills, tools, and fair access build a lifetime — and ripple outward.">
+  <meta name="twitter:image" content="https://fish.proteastar.com/og-card.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to playback</a>
+  <main class="exhibit">
+    <header class="intro">
+      <h1>Teach a Person to Fish</h1>
+      <p class="lede">A handout solves today. Skills, tools, and fair access build a lifetime — and ripple outward.</p>
+    </header>
+
+    <section class="stage" aria-labelledby="scene-title">
+      <h2 id="scene-title" class="sr-only">Animated harbour pier</h2>
+      <div class="viewport loading" id="viewport" role="img" aria-label="A 3D harbour pier showing the difference between a one-off meal, learning a skill with tools, and passing it on to neighbours." aria-describedby="scene-desc">
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <div class="hud" aria-hidden="true">
+          <span class="pill day" id="hud-day">Day 1</span>
+          <span class="pill meals">
+            <svg class="fish-ico" viewBox="0 0 24 14" aria-hidden="true">
+              <path d="M2 7c3-4 8-5 13-3l5-3v12l-5-3C10 12 5 11 2 7z" fill="currentColor"/>
+              <circle cx="7" cy="6.2" r="1.1" fill="#0a111d"/>
+            </svg>
+            <span id="hud-meals">0 meals</span>
+          </span>
+          <span class="pill status" id="hud-status" data-kind="neutral">Waiting</span>
+        </div>
+        <div class="pillars" id="pillars" hidden aria-hidden="true">
+          <span class="pillar"><strong>1.</strong> Skill</span>
+          <span class="pillar"><strong>2.</strong> Tools</span>
+          <span class="pillar"><strong>3.</strong> Fair access</span>
+        </div>
+        <div class="overlay" id="overlay" aria-hidden="true"></div>
+        <p class="loading-note" aria-hidden="true">Preparing the harbour…</p>
+        <p class="fallback" id="fallback" hidden>3D graphics are unavailable in this browser. Use the chapters and captions below to follow the story.</p>
+      </div>
+      <p id="scene-desc" class="sr-only"></p>
+      <div class="caption" aria-live="polite">
+        <p id="cap" class="cap"><strong class="key" id="cap-key"></strong><span id="cap-text"></span></p>
+        <button type="button" class="other" id="other" hidden></button>
+      </div>
+    </section>
+
+    <div class="playback" id="controls">
+      <button type="button" class="btn primary" id="play"><span id="play-icon" class="glyph pause" aria-hidden="true"></span><span id="play-label">Pause</span></button>
+      <button type="button" class="btn ghost" id="restart">Restart</button>
+      <label class="seek">
+        <span class="sr-only">Story position</span>
+        <input id="seek" type="range" min="0" max="88000" step="100" value="0">
+      </label>
+      <span class="time" id="time" aria-hidden="true">0:00 / 1:28</span>
+    </div>
+
+    <nav class="chapters" aria-label="Chapters">
+      <ol id="chips"></ol>
+    </nav>
+
+    <fieldset class="mode">
+      <legend>Compare two paths</legend>
+      <label><input type="radio" name="mode" value="capability" checked> <span>Skills + tools + fair access</span></label>
+      <label><input type="radio" name="mode" value="blocked"> <span>Skills without access</span></label>
+    </fieldset>
+
+    <p class="keys">Drag the scene to look around. Keys: <kbd>Space</kbd> or <kbd>K</kbd> play and pause. <kbd>←</kbd> <kbd>→</kbd> move 4 seconds. <kbd>[</kbd> <kbd>]</kbd> change chapter. <kbd>Home</kbd> <kbd>End</kbd> jump to start or end.</p>
+
+    <section class="context" aria-labelledby="about-heading">
+      <h2 id="about-heading">Where the idea comes from — and what it means today</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Origins</h3>
+          <p>Often called an ancient proverb, its earliest verified print form pairing fish with self-reliance appeared in Anne Isabella Thackeray Ritchie's 1885 novel <em>Mrs. Dymond</em>. Centuries earlier, the philosopher Maimonides similarly ranked helping a person become self-reliant as the highest form of generosity.</p>
+        </article>
+        <article class="card">
+          <h3>The modern nuance</h3>
+          <p>Immediate relief still matters: nobody can learn well on an empty stomach. Yet lasting independence — as economist Amartya Sen's capability approach highlights — needs three pieces working together: <strong>practical skills</strong>, <strong>the right tools</strong>, and <strong>fair access</strong>.</p>
+        </article>
+        <article class="card">
+          <h3>Everyday parallels</h3>
+          <p>Showing a colleague how a workflow works instead of fixing it for them each week; sharing clear guides and open tools; mentoring a newcomer so they can one day mentor a neighbour. Knowledge grows every time it is passed on.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <script src="js/app.js"></script>
+</body>
+</html>
