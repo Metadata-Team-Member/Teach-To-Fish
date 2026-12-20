@@ -1,5 +1,6 @@
 // Three.js 3D waterfront diorama & articulated character renderer for "Teach a Person to Fish".
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clamp, lerp } from "./timeline.js";
 
 export function webglAvailable() {
@@ -690,6 +691,65 @@ export function createThreeScene(canvas, overlayEl) {
   };
   Object.values(chars).forEach((c) => scene.add(c));
 
+  // Matte-clay Blender character models (assets/models/*.glb). The procedural characters
+  // above stay as the fallback: each model only replaces its procedural twin once loaded.
+  // The .glb rig uses the same node names, pivots and +X forward axis as createCharacter,
+  // so the existing pose code drives the loaded models unchanged.
+  let lastState = null;
+  const MODEL_VERSION = "?v=3";
+  function adoptModel(key, gltfScene) {
+    const root = chars[key];
+    const u = root.userData;
+    const model = gltfScene.getObjectByName("character") || gltfScene;
+    const parts = {};
+    for (const name of ["leftLeg", "rightLeg", "torso", "headGroup", "leftArm", "rightArm"]) {
+      const node = model.getObjectByName(name);
+      if (!node) return false;
+      parts[name] = node;
+    }
+    // Move the procedural rod (kept for the fishing line) onto the model's right hand.
+    parts.rightArm.add(u.rodGroup);
+    // Hide the procedural meshes, keeping the rod.
+    const keep = new Set();
+    u.rodGroup.traverse((o) => keep.add(o));
+    root.traverse((o) => {
+      if (o.isMesh && !keep.has(o)) o.visible = false;
+    });
+    model.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    root.add(model);
+    Object.assign(u, parts, { mouth: null, leftBrow: null, rightBrow: null, modelLoaded: true });
+    return true;
+  }
+  if (typeof fetch === "function") {
+    const loader = new GLTFLoader();
+    Promise.allSettled(
+      Object.keys(chars).map(
+        (key) =>
+          new Promise((resolve, reject) => {
+            loader.load(`assets/models/${key}.glb${MODEL_VERSION}`, (gltf) => resolve([key, gltf]), undefined, reject);
+          })
+      )
+    ).then((results) => {
+      let any = false;
+      for (const r of results) {
+        if (r.status !== "fulfilled") continue;
+        const [key, gltf] = r.value;
+        try {
+          if (adoptModel(key, gltf.scene)) any = true;
+        } catch {
+          /* keep the procedural fallback for this character */
+        }
+      }
+      // Redraw even when paused (shared ?pause=1 links, reduced motion) so models appear.
+      if (any && lastState) render(lastState);
+    });
+  }
+
   const lines = {
     sam: createFishingLine(scene),
     alex: createFishingLine(scene),
@@ -939,6 +999,7 @@ export function createThreeScene(canvas, overlayEl) {
   }
 
   function render(state) {
+    lastState = state;
     const sec = state.ms / 1000;
 
     // Sky, fog, sunlight & harbour lantern mood
@@ -1059,7 +1120,8 @@ export function createThreeScene(canvas, overlayEl) {
       const t = ((sec * 0.55 + i / sparkPool.length) % 1);
       const x = lerp(state.knowHowFrom[0], state.knowHowTo[0], t);
       const z = lerp(state.knowHowFrom[2], state.knowHowTo[2], t);
-      const y = lerp(state.knowHowFrom[1], state.knowHowTo[1], t) + Math.sin(t * Math.PI) * 0.65;
+      // Gentle chest-height arc between mentor and learner so the sparks pass below the name badges
+      const y = lerp(state.knowHowFrom[1], state.knowHowTo[1], t) + Math.sin(t * Math.PI) * 0.22;
       s.position.set(x, y, z);
       s.material.opacity = Math.sin(t * Math.PI) * state.knowHowFlow * 0.95;
     }

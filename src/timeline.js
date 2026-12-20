@@ -381,8 +381,8 @@ export function sceneAt(rawMs, mode = "capability") {
       alex.pose = "cast";
       sam.pose = "learn";
       knowHowFlow = smoothstep(33000, 34500, ms) * (1 - smoothstep(42000, 43800, ms));
-      knowHowFrom = [alex.x, 1.95, alex.z];
-      knowHowTo = [sam.x, 1.95, sam.z];
+      knowHowFrom = [alex.x, 1.66, alex.z];
+      knowHowTo = [sam.x, 1.66, sam.z];
       if (ms >= 34600) {
         ripples.push({ x: 5.0, z: -0.9, phase: ((ms - 34600) % 1800) / 1800, strength: 0.7 });
       }
@@ -395,8 +395,8 @@ export function sceneAt(rawMs, mode = "capability") {
       sam.rodFlex = Math.sin(clamp((ms - 40500) / 1400, 0, 1) * Math.PI) * 0.25;
       sam.pose = "cast";
       knowHowFlow = 1 - smoothstep(42200, 43800, ms);
-      knowHowFrom = [alex.x, 1.95, alex.z];
-      knowHowTo = [sam.x, 1.95, sam.z];
+      knowHowFrom = [alex.x, 1.66, alex.z];
+      knowHowTo = [sam.x, 1.66, sam.z];
       if (ms >= 40400) {
         ripples.push({ x: 4.5, z: 0.55, phase: ((ms - 40400) % 1600) / 1600, strength: 0.6 });
       }
@@ -492,8 +492,8 @@ export function sceneAt(rawMs, mode = "capability") {
       // Sam passes know-how to Mia!
       if (ms >= 62400 && ms < 69000) {
         knowHowFlow = smoothstep(62400, 63800, ms) * (1 - smoothstep(67600, 69000, ms));
-        knowHowFrom = [sam.x, 1.95, sam.z];
-        knowHowTo = [mia.x, 1.95, mia.z];
+        knowHowFrom = [sam.x, 1.66, sam.z];
+        knowHowTo = [mia.x, 1.66, mia.z];
       }
 
       // Mia catches a fish (67.2..69.8s), Noah catches a fish (69.5..72.2s)
