@@ -68,3 +68,14 @@ test("softened empty-chapter caption avoids harsh dependency wording", () => {
   assert.ok(empty.caption.includes("a person can be left back at square one"));
   assert.ok(!empty.caption.toLowerCase().includes("dependency leaves"));
 });
+
+test("no character uses the sinking seated pose anywhere in the timeline", () => {
+  for (const mode of ["capability", "blocked"]) {
+    for (let ms = 0; ms <= 88000; ms += 100) {
+      const state = sceneAt(ms, mode);
+      for (const key of ["sam", "alex", "mia", "noah"]) {
+        assert.notEqual(state.characters[key].pose, "sit", `${key} at ${ms}ms (${mode})`);
+      }
+    }
+  }
+});

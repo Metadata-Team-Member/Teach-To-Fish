@@ -696,7 +696,7 @@ export function createThreeScene(canvas, overlayEl) {
   // The .glb rig uses the same node names, pivots and +X forward axis as createCharacter,
   // so the existing pose code drives the loaded models unchanged.
   let lastState = null;
-  const MODEL_VERSION = "?v=3";
+  const MODEL_VERSION = "?v=4";
   function adoptModel(key, gltfScene) {
     const root = chars[key];
     const u = root.userData;

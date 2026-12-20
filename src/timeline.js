@@ -249,7 +249,7 @@ export function sceneAt(rawMs, mode = "capability") {
     z: 0.35,
     rotY: -Math.PI * 0.55,
     walk: 0,
-    pose: "sit", // sit | idle | lookWater | learn | cast | celebrate | blocked
+    pose: "idle", // idle | lookWater | learn | cast | celebrate | blocked
     hasRod: false,
     rodCast: 0, // 0=resting, 0..1=casting/extended
     rodFlex: 0,
