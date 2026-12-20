@@ -145,6 +145,7 @@ function draw() {
 
 function loop(now) {
   raf = 0;
+  if (document.hidden) return;
   const dt = Math.min(50, Math.max(0, now - lastNow));
   lastNow = now;
   player.step(dt);
@@ -153,6 +154,10 @@ function loop(now) {
 }
 
 function kick() {
+  if (document.hidden) {
+    draw();
+    return;
+  }
   if (player.playing && !raf) {
     lastNow = performance.now();
     raf = requestAnimationFrame(loop);
@@ -227,3 +232,49 @@ if (webglAvailable()) {
 
 buildChips();
 kick();
+
+// Redraw once more after layout/fonts settle (helps paused/reduced-motion start)
+requestAnimationFrame(() => {
+  if (view) view.resize && view.resize();
+  draw();
+});
+
+// ResizeObserver so paused state still redraws after layout changes
+if (typeof ResizeObserver !== "undefined" && view) {
+  const ro = new ResizeObserver(() => {
+    if (view.resize) view.resize();
+    draw();
+  });
+  ro.observe(viewport);
+}
+
+// Pause render loop when tab hidden; redraw when visible again
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  } else {
+    kick();
+  }
+});
+
+// Reset view button (shown after user drags the stage)
+const resetBtn = document.createElement("button");
+resetBtn.type = "button";
+resetBtn.className = "btn ghost reset-view";
+resetBtn.textContent = "Reset view";
+resetBtn.hidden = true;
+resetBtn.setAttribute("aria-label", "Reset camera view");
+document.querySelector(".keys")?.before(resetBtn);
+resetBtn.addEventListener("click", () => {
+  if (view && view.resetView) view.resetView();
+  resetBtn.hidden = true;
+  draw();
+});
+if (view && canvas) {
+  canvas.addEventListener("pointerup", () => {
+    if (view.hasOrbitOffset && view.hasOrbitOffset()) resetBtn.hidden = false;
+  });
+}

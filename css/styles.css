@@ -202,6 +202,13 @@ h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 680; letter-
 .mode input:checked + span { font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 
 .keys { color: var(--muted); font-size: 0.88rem; margin: 10px 0 0; }
+.reset-view {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+.reset-view[hidden] { display: none; }
 kbd {
   font: inherit; font-size: 0.82rem; padding: 1px 6px;
   border: 1px solid #5a7099; border-bottom-width: 2px; border-radius: 5px; color: var(--text);
