@@ -201,6 +201,7 @@ h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 680; letter-
 .mode input { width: 20px; height: 20px; accent-color: #fff; }
 .mode input:checked + span { font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 
+.keys { color: var(--muted); font-size: 0.88rem; margin: 10px 0 0; }
 .reset-view {
   margin: 8px 0 0;
   font-size: 0.85rem;

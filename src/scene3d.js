@@ -738,28 +738,60 @@ export function createThreeScene(canvas, overlayEl) {
   }
 
   function resolveLabelCollisions() {
-    // Simple vertical stacking for overlapping labels, keeping each tied to its character
+    // Separate overlapping labels using their real sizes, keeping each close to its character.
+    // Labels are anchored bottom-centre. The on-stage HUD pills count as obstacles.
+    // Preference order: stay put, shift up, shift down, then slide sideways.
     const placed = [];
+    const oRect = overlayEl.getBoundingClientRect();
+    const oW = overlayEl.clientWidth || 1;
+    const oH = overlayEl.clientHeight || 1;
+    const gap = 5;
+    const hud = overlayEl.parentElement && overlayEl.parentElement.querySelector(".hud");
+    if (hud) {
+      for (const pill of hud.querySelectorAll(".pill")) {
+        const r = pill.getBoundingClientRect();
+        if (r.width > 0) placed.push({ left: r.left - oRect.left, right: r.right - oRect.left, top: r.top - oRect.top, bottom: r.bottom - oRect.top });
+      }
+    }
+    const hits = (left, right, top, bottom) =>
+      placed.some((p) => left < p.right + gap && p.left < right + gap && top < p.bottom + gap && p.top < bottom + gap);
     for (const tag of pendingTags) {
-      let finalSy = tag.sy;
-      let attempts = 0;
-      while (attempts < 6) {
-        let overlap = false;
-        for (const p of placed) {
-          const dx = Math.abs(tag.sx - p.sx);
-          const dy = Math.abs(finalSy - p.sy);
-          if (dx < 90 && dy < 28) {
-            overlap = true;
-            finalSy = p.sy - 30;
-            break;
+      const w = tag.el.offsetWidth || 90;
+      const h = tag.el.offsetHeight || 24;
+      const fits = (sx, sy) => {
+        const left = sx - w / 2;
+        const right = sx + w / 2;
+        if (left < 4 || right > oW - 4 || sy - h < 4 || sy > oH - 4) return false;
+        return !hits(left, right, sy - h, sy);
+      };
+      let sx = tag.sx;
+      let sy = tag.sy;
+      if (!fits(sx, sy)) {
+        let found = false;
+        // Vertical nudges first (keeps the label centred over its character)
+        for (let step = 1; step <= 12 && !found; step++) {
+          const up = tag.sy - step * (h * 0.5 + gap);
+          if (fits(sx, up)) { sy = up; found = true; break; }
+          const down = tag.sy + step * (h * 0.5 + gap);
+          if (fits(sx, down)) { sy = down; found = true; break; }
+        }
+        // Then sideways slides, slightly above or below the original spot
+        for (let step = 1; step <= 16 && !found; step++) {
+          for (const dx of [step * 14, -step * 14]) {
+            for (const dy of [0, -(h + gap), h + gap]) {
+              if (fits(tag.sx + dx, tag.sy + dy)) { sx = tag.sx + dx; sy = tag.sy + dy; found = true; break; }
+            }
+            if (found) break;
           }
         }
-        if (!overlap) break;
-        attempts++;
+        if (!found) {
+          // Fallback: stack upward as far as the stage allows
+          sy = Math.max(h + 4, tag.sy - (h + gap));
+        }
       }
       tag.el.style.opacity = "1";
-      tag.el.style.transform = `translate(${Math.round(tag.sx)}px, ${Math.round(finalSy)}px) translate(-50%, -100%)`;
-      placed.push({ sx: tag.sx, sy: finalSy });
+      tag.el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
+      placed.push({ left: sx - w / 2, right: sx + w / 2, top: sy - h, bottom: sy });
     }
     pendingTags.length = 0;
   }
