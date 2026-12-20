@@ -15,26 +15,36 @@ function makeMat(color, roughness = 0.72, metalness = 0.05, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 }
 
-// Build a sculpted low-poly fish (body + forked tail + dorsal fin + eye dots)
-function createFish(bodyColor = 0x7dd3fc, finColor = 0x38bdf8, scale = 1) {
+// Build a sculpted low-poly fish (body + forked tail + dorsal fin + eye dots + highlight)
+function createFish(bodyColor = 0xbae6fd, finColor = 0x7dd3fc, scale = 1) {
   const g = new THREE.Group();
   const bodyGeo = new THREE.SphereGeometry(0.16, 12, 10);
   bodyGeo.scale(1.9, 0.72, 0.52);
-  const body = new THREE.Mesh(bodyGeo, makeMat(bodyColor, 0.28, 0.35));
+  const bodyMat = makeMat(bodyColor, 0.18, 0.45, { emissive: 0x0c4a6e, emissiveIntensity: 0.15 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.castShadow = true;
   g.add(body);
+
+  // Soft highlight stripe so the silhouette reads even in low light / colour-blind modes
+  const highlight = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.35 })
+  );
+  highlight.scale.set(1.6, 0.35, 0.4);
+  highlight.position.set(0.02, 0.06, 0);
+  g.add(highlight);
 
   const tailGeo = new THREE.ConeGeometry(0.14, 0.24, 4);
   tailGeo.rotateZ(-Math.PI * 0.5);
   tailGeo.scale(1, 1.1, 0.35);
-  const tail = new THREE.Mesh(tailGeo, makeMat(finColor, 0.4, 0.2));
+  const tail = new THREE.Mesh(tailGeo, makeMat(finColor, 0.3, 0.25));
   tail.position.x = -0.32;
   g.add(tail);
 
   const finGeo = new THREE.ConeGeometry(0.07, 0.14, 4);
   finGeo.rotateZ(0.35);
   finGeo.scale(1.3, 1, 0.3);
-  const fin = new THREE.Mesh(finGeo, makeMat(finColor, 0.4, 0.2));
+  const fin = new THREE.Mesh(finGeo, makeMat(finColor, 0.3, 0.25));
   fin.position.set(0.0, 0.13, 0);
   g.add(fin);
 
@@ -151,6 +161,26 @@ function createCharacter(cfg) {
     headGroup.add(e);
   }
 
+  // Friendly mouth (simple curved line approximation with a thin torus segment)
+  const mouthMat = makeMat(0x1e293b, 0.4, 0.05);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 10, Math.PI * 0.7), mouthMat);
+  mouth.position.set(0.155, -0.055, 0);
+  mouth.rotation.x = Math.PI * 0.5;
+  mouth.rotation.z = Math.PI * 0.15;
+  headGroup.add(mouth);
+
+  // Simple eyebrows (two short capsules)
+  const browMat = makeMat(0x1e293b, 0.5, 0.05);
+  const browGeo = new THREE.CapsuleGeometry(0.012, 0.045, 4, 6);
+  const leftBrow = new THREE.Mesh(browGeo, browMat);
+  leftBrow.position.set(0.155, 0.055, -0.055);
+  leftBrow.rotation.z = 0.3;
+  headGroup.add(leftBrow);
+  const rightBrow = new THREE.Mesh(browGeo, browMat);
+  rightBrow.position.set(0.155, 0.055, 0.055);
+  rightBrow.rotation.z = -0.3;
+  headGroup.add(rightBrow);
+
   // Distinct headwear / hair by style (for colour-blind silhouette clarity)
   if (cfg.hat === "beanie") {
     const cap = new THREE.Mesh(
@@ -245,7 +275,7 @@ function createCharacter(cfg) {
   torso.add(rightArm);
   root.add(torso);
 
-  root.userData = { leftLeg, rightLeg, torso, headGroup, leftArm, rightArm, rodGroup, rodTip };
+  root.userData = { leftLeg, rightLeg, torso, headGroup, leftArm, rightArm, rodGroup, rodTip, mouth, leftBrow, rightBrow };
   return root;
 }
 
@@ -279,7 +309,7 @@ export function createThreeScene(canvas, overlayEl) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
 
@@ -312,9 +342,14 @@ export function createThreeScene(canvas, overlayEl) {
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("wheel", (e) => {
+    // Only zoom when Ctrl/⌘ is held, or after the stage has been focused by a click
+    if (!(e.ctrlKey || e.metaKey) && canvas.dataset.focused !== "1") return;
     if (Math.abs(e.deltaY) < 1) return;
     orbit.targetZoom = clamp(orbit.targetZoom + e.deltaY * 0.0005, 0.82, 1.24);
   }, { passive: true });
+  canvas.addEventListener("pointerdown", () => {
+    canvas.dataset.focused = "1";
+  });
 
   // Lighting
   const hemi = new THREE.HemisphereLight(0xbbe6ff, 0x1e334a, 0.88);
@@ -594,18 +629,20 @@ export function createThreeScene(canvas, overlayEl) {
   gateGroup.visible = false;
   scene.add(gateGroup);
 
-  // Subsurface swimming fish (8 fish gliding smoothly under the clear water)
+  // Subsurface swimming fish (8 fish, brighter and slightly larger so "opportunity swims below the surface" reads clearly)
   const swimFish = [];
   for (let i = 0; i < 8; i++) {
-    const f = createFish(i % 2 === 0 ? 0x38bdf8 : 0x7dd3fc, 0x0ea5e9, 0.65 + (i % 3) * 0.12);
+    const bodyCol = i % 2 === 0 ? 0xbae6fd : 0xe0f2fe;
+    const finCol = 0x7dd3fc;
+    const f = createFish(bodyCol, finCol, 0.85 + (i % 3) * 0.18);
     f.userData = {
-      cx: 4.5 + (i % 4) * 1.15,
-      cz: -2.2 + (i % 3) * 2.1,
-      rx: 1.0 + (i % 3) * 0.45,
-      rz: 0.7 + (i % 2) * 0.5,
-      speed: 0.42 + (i % 4) * 0.14,
-      phase: i * 1.1,
-      depth: -0.26 - (i % 3) * 0.08,
+      cx: 4.2 + (i % 4) * 1.2,
+      cz: -2.0 + (i % 3) * 2.0,
+      rx: 1.1 + (i % 3) * 0.4,
+      rz: 0.75 + (i % 2) * 0.45,
+      speed: 0.38 + (i % 4) * 0.12,
+      phase: i * 1.05,
+      depth: -0.22 - (i % 3) * 0.07,
     };
     scene.add(f);
     swimFish.push(f);
@@ -674,6 +711,7 @@ export function createThreeScene(canvas, overlayEl) {
 
   const tmpVec = new THREE.Vector3();
   const tipWorld = new THREE.Vector3();
+  const pendingTags = [];
 
   function projectTag(key, worldPos, text, visible, cls = "tag") {
     const el = ensureTag(key, cls);
@@ -696,8 +734,34 @@ export function createThreeScene(canvas, overlayEl) {
       return;
     }
     if (el.textContent !== text) el.textContent = text;
-    el.style.opacity = "1";
-    el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
+    pendingTags.push({ el, sx, sy, key });
+  }
+
+  function resolveLabelCollisions() {
+    // Simple vertical stacking for overlapping labels, keeping each tied to its character
+    const placed = [];
+    for (const tag of pendingTags) {
+      let finalSy = tag.sy;
+      let attempts = 0;
+      while (attempts < 6) {
+        let overlap = false;
+        for (const p of placed) {
+          const dx = Math.abs(tag.sx - p.sx);
+          const dy = Math.abs(finalSy - p.sy);
+          if (dx < 90 && dy < 28) {
+            overlap = true;
+            finalSy = p.sy - 30;
+            break;
+          }
+        }
+        if (!overlap) break;
+        attempts++;
+      }
+      tag.el.style.opacity = "1";
+      tag.el.style.transform = `translate(${Math.round(tag.sx)}px, ${Math.round(finalSy)}px) translate(-50%, -100%)`;
+      placed.push({ sx: tag.sx, sy: finalSy });
+    }
+    pendingTags.length = 0;
   }
 
   function resize() {
@@ -706,7 +770,12 @@ export function createThreeScene(canvas, overlayEl) {
     const w = Math.max(1, parent.clientWidth);
     const h = Math.max(1, parent.clientHeight);
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const aspect = w / h;
+    camera.aspect = aspect;
+    // Widen FOV on narrow/portrait so the shed and left-side characters stay in frame
+    if (aspect < 0.9) camera.fov = 54;
+    else if (aspect < 1.25) camera.fov = 48;
+    else camera.fov = 40;
     camera.updateProjectionMatrix();
   }
   resize();
@@ -725,47 +794,85 @@ export function createThreeScene(canvas, overlayEl) {
     const groundY = data.x < -2.4 ? 1.04 : 0.85;
     const stride = data.walk > 0 ? Math.sin(sec * 8.5) * 0.42 : 0;
     const bob = data.walk > 0 ? Math.abs(Math.sin(sec * 8.5)) * 0.05 : Math.sin(sec * 2.2 + data.x) * 0.015;
+    const sitDrop = data.pose === "sit" ? 0.32 : 0;
 
-    mesh.position.set(data.x, groundY + bob, data.z);
+    mesh.position.set(data.x, groundY + bob - sitDrop, data.z);
     mesh.rotation.y = data.rotY;
 
     const u = mesh.userData;
-    u.leftLeg.rotation.z = stride;
-    u.rightLeg.rotation.z = -stride;
+    if (data.pose === "sit") {
+      u.leftLeg.rotation.z = 1.15;
+      u.rightLeg.rotation.z = 1.15;
+      u.leftLeg.position.y = 0.22;
+      u.rightLeg.position.y = 0.22;
+    } else {
+      u.leftLeg.rotation.z = stride;
+      u.rightLeg.rotation.z = -stride;
+      u.leftLeg.position.y = 0.48;
+      u.rightLeg.position.y = 0.48;
+    }
     u.rodGroup.visible = !!data.hasRod;
 
-    // Arm & head poses
+    // Arm, head poses & simple expressions
+    let headZ = 0;
+    let mouthScale = 1;
+    let browLift = 0;
     if (data.pose === "carry") {
       u.leftArm.rotation.z = 0.85;
       u.rightArm.rotation.z = 0.85;
-      u.headGroup.rotation.z = 0;
+      headZ = 0.05;
     } else if (data.pose === "eat") {
       u.leftArm.rotation.z = 0.45;
       u.rightArm.rotation.z = 0.7 + Math.sin(sec * 4.5) * 0.18;
-      u.headGroup.rotation.z = -0.18;
+      headZ = -0.18;
+      mouthScale = 1.25;
     } else if (data.pose === "lookWater") {
       u.leftArm.rotation.z = 0.15;
       u.rightArm.rotation.z = 0.15;
-      u.headGroup.rotation.z = -0.32;
+      headZ = -0.32;
+      browLift = 0.04;
+    } else if (data.pose === "sit") {
+      u.leftArm.rotation.z = 0.25;
+      u.rightArm.rotation.z = 0.25;
+      headZ = 0.04;
     } else if (data.pose === "cast" || data.pose === "teach") {
       const flex = data.rodFlex || 0;
       u.leftArm.rotation.z = 0.28;
       u.rightArm.rotation.z = 0.72 + Math.sin(sec * 2.0) * 0.05 + flex * 0.42;
       u.rodGroup.rotation.z = -0.18 + data.rodCast * 0.32 - flex * 0.35;
-      u.headGroup.rotation.z = -0.06;
+      headZ = -0.06;
     } else if (data.pose === "celebrate") {
       u.leftArm.rotation.z = 1.65 + Math.sin(sec * 5.0) * 0.25;
       u.rightArm.rotation.z = 1.65 - Math.sin(sec * 5.0) * 0.25;
-      u.headGroup.rotation.z = 0.08;
+      headZ = 0.12;
+      mouthScale = 1.4;
+      browLift = 0.06;
     } else if (data.pose === "blocked") {
       u.leftArm.rotation.z = 0.55 + Math.sin(sec * 2.5) * 0.12;
       u.rightArm.rotation.z = 0.55 - Math.sin(sec * 2.5) * 0.12;
-      u.headGroup.rotation.z = -0.12;
+      headZ = -0.15;
+      browLift = -0.03;
+    } else if (data.pose === "learn") {
+      u.leftArm.rotation.z = 0.2;
+      u.rightArm.rotation.z = 0.2;
+      headZ = 0.08;
+      browLift = 0.03;
     } else {
       u.leftArm.rotation.z = -stride * 0.6;
       u.rightArm.rotation.z = stride * 0.6;
-      u.headGroup.rotation.z = 0;
+      headZ = 0;
     }
+
+    // Slight head turn toward camera at key beats
+    if (data.pose === "lookWater" || data.pose === "celebrate" || data.pose === "sit") {
+      headZ += Math.sin(sec * 0.8) * 0.04;
+    }
+    u.headGroup.rotation.z = headZ;
+
+    // Simple expression updates
+    if (u.mouth) u.mouth.scale.setScalar(mouthScale);
+    if (u.leftBrow) u.leftBrow.position.y = 0.055 + browLift;
+    if (u.rightBrow) u.rightBrow.position.y = 0.055 + browLift;
 
     // Fishing line & bobber when casting
     if (data.hasRod && data.rodCast > 0.15) {
@@ -956,7 +1063,18 @@ export function createThreeScene(canvas, overlayEl) {
     projectTag("noah", [cNoah.x, 2.48, cNoah.z], "Noah · Neighbour", cNoah.visible && cNoah.x > -4.8);
     projectTag("gate", [-1.75, 2.9, 0.55], "Pier closed — no access", state.gateClosed > 0.5, "tag warn");
     projectTag("shed", [-4.35, 3.25, -2.35], "Shared tools", state.ms >= 28000 && !state.blocked, "tag place");
+    resolveLabelCollisions();
   }
 
-  return { kind: "webgl", render, resize };
+  function resetView() {
+    orbit.targetYaw = 0;
+    orbit.targetPitch = 0;
+    orbit.targetZoom = 1;
+  }
+
+  function hasOrbitOffset() {
+    return Math.abs(orbit.yaw) > 0.02 || Math.abs(orbit.pitch) > 0.02 || Math.abs(orbit.zoom - 1) > 0.02;
+  }
+
+  return { kind: "webgl", render, resize, resetView, hasOrbitOffset };
 }

@@ -54,8 +54,11 @@ export function createPlayer(initialMode = "capability") {
 
 export function keyAction(event) {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
-  const tag = event.target && event.target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return null;
+  const target = event.target;
+  if (!target) return null;
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return null;
+  if (target.closest && target.closest("button, a, [role='button'], input[type='radio'], input[type='checkbox']")) return null;
   switch (event.key) {
     case " ":
     case "k":

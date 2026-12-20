@@ -40,7 +40,7 @@ export function chaptersFor(mode = "capability") {
       title: "When it stops",
       key: "Handouts don't build tomorrow.",
       caption:
-        "When a single source of help runs dry, dependency leaves a person back at square one — even when opportunity swims right below the surface.",
+        "When a single source of help runs dry, a person can be left back at square one — even when opportunity swims right below the surface.",
     },
     {
       id: "teaching",
@@ -174,7 +174,7 @@ export function sceneAt(rawMs, mode = "capability") {
     statusText = "Learning together";
     statusKind = "learning";
   } else if (ms < 59000) {
-    dayLabel = "Day 7";
+    dayLabel = "Day 6";
     if (blocked) {
       mealsCount = 0;
       statusText = "Pier closed · 0 meals";
@@ -187,7 +187,7 @@ export function sceneAt(rawMs, mode = "capability") {
       statusKind = "thriving";
     }
   } else if (ms < 74000) {
-    dayLabel = "Week 3";
+    dayLabel = "Week 2";
     if (blocked) {
       mealsCount = 0;
       statusText = "Access blocked · 0 meals";
@@ -680,5 +680,7 @@ export function sceneAt(rawMs, mode = "capability") {
 }
 
 export function describe(state) {
-  return `${state.dayLabel} — ${state.chapter.title}. ${state.statusText}. ${state.chapter.caption}`;
+  const meals = state.mealsCount === 1 ? "1 meal" : `${state.mealsCount} meals`;
+  const path = state.blocked ? "path: skills without access" : "path: skills, tools, and fair access";
+  return `${state.dayLabel} — ${state.chapter.title}. ${meals}. ${state.statusText}. ${path}. ${state.chapter.caption}`;
 }
